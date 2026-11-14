@@ -2,19 +2,20 @@
 class_name Hud
 extends CanvasLayer
 
-const NAVY := Color("1f3550")
-const NOTE := Color("f6e58a")
-const INK := Color("2a2222")
+const NAVY := Color("24124a")
+const NEON := Color("59f0d0")
+const NOTE := Color("141a2e")
+const INK := Color("b8fbe8")
 
 var task_labels: Array[Label] = []
-var money := 1180
+var money := 0
 var money_label: Label
 var sub_name: Label
 var sub_line: Label
 var lines := [
-	["AUNT", "Coulda been a dancer, but the hip had other plans."],
-	["AUNT", "Is that your arm? That's a lot of arm."],
-	["AUNT", "Don't touch the balloons. I'm serious. Mostly."],
+	["B0LT", "Scanners say this rock is 40% crystal, 60% suspicious."],
+	["B0LT", "Remember: low gravity. Hop responsibly."],
+	["B0LT", "I'm not scared. My eye just does that."],
 ]
 var line_i := 0
 
@@ -45,13 +46,13 @@ func _box(color: Color, border := Color(0, 0, 0, 0), radius := 4) -> StyleBoxFla
 
 func _controls(root: Control) -> void:
 	var p := PanelContainer.new()
-	p.add_theme_stylebox_override("panel", _box(NAVY, Color("d9e2ec"), 3))
+	p.add_theme_stylebox_override("panel", _box(NAVY, NEON, 6))
 	p.position = Vector2(14, 12)
 	root.add_child(p)
 	var hb := HBoxContainer.new()
 	hb.add_theme_constant_override("separation", 18)
 	p.add_child(hb)
-	for c in [["WASD", "Move"], ["SPACE", "Hop"], ["MOUSE", "Aim"], ["LMB", "Reach"]]:
+	for c in [["WASD", "Move"], ["SPACE", "Jetpack hop"]]:
 		var vb := VBoxContainer.new()
 		vb.alignment = BoxContainer.ALIGNMENT_CENTER
 		hb.add_child(vb)
@@ -60,7 +61,7 @@ func _controls(root: Control) -> void:
 		key.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		key.add_theme_font_size_override("font_size", 11)
 		key.add_theme_color_override("font_color", NAVY)
-		var ks := _box(Color("e8eef4"), Color(0, 0, 0, 0), 3)
+		var ks := _box(NEON, Color(0, 0, 0, 0), 3)
 		ks.set_content_margin_all(2)
 		ks.content_margin_left = 6
 		ks.content_margin_right = 6
@@ -80,33 +81,33 @@ func _note(root: Control) -> void:
 	root.add_child(holder)
 
 	var tag := PanelContainer.new()
-	var ts := _box(Color("fbfaf5"), INK, 3)
+	var ts := _box(Color("ffd84a"), Color("2a1a00"), 3)
 	ts.set_content_margin_all(4)
 	ts.content_margin_left = 10
 	ts.content_margin_right = 10
 	tag.add_theme_stylebox_override("panel", ts)
-	tag.position = Vector2(-92, 4)
-	tag.rotation = deg_to_rad(-4)
+	tag.position = Vector2(-150, 4)
+	tag.rotation = deg_to_rad(-3)
 	holder.add_child(tag)
 	money_label = Label.new()
-	money_label.add_theme_color_override("font_color", INK)
+	money_label.add_theme_color_override("font_color", Color("2a1a00"))
 	money_label.add_theme_font_size_override("font_size", 18)
 	tag.add_child(money_label)
 	add_money(0)
 
 	var note := PanelContainer.new()
-	var ns := _box(NOTE, Color(0, 0, 0, 0), 1)
+	var ns := _box(NOTE, NEON, 6)
 	ns.shadow_color = Color(0, 0, 0, 0.25)
 	ns.shadow_size = 4
 	ns.shadow_offset = Vector2(3, 4)
 	ns.set_content_margin_all(14)
 	note.add_theme_stylebox_override("panel", ns)
 	note.custom_minimum_size = Vector2(270, 0)
-	note.rotation = deg_to_rad(1.5)
+	note.rotation = 0.0
 	holder.add_child(note)
 	var vb := VBoxContainer.new()
 	note.add_child(vb)
-	for t in ["Pop the party balloons (0/4)", "Knock over the wheelie bin", "Ring the doorbell"]:
+	for t in ["Collect fuel crystals (0/6)", "Switch on the beacon", "Board the rocket"]:
 		var l := Label.new()
 		l.text = "•  " + t
 		l.add_theme_color_override("font_color", INK)
@@ -116,7 +117,7 @@ func _note(root: Control) -> void:
 
 func _subtitle(root: Control) -> void:
 	var p := PanelContainer.new()
-	var s := _box(Color(0.12, 0.14, 0.18, 0.82), Color(0, 0, 0, 0), 3)
+	var s := _box(Color(0.08, 0.05, 0.16, 0.85), NEON, 6)
 	s.content_margin_left = 18
 	s.content_margin_right = 18
 	s.content_margin_top = 6
@@ -132,7 +133,7 @@ func _subtitle(root: Control) -> void:
 	p.add_child(hb)
 	sub_name = Label.new()
 	sub_name.add_theme_font_size_override("font_size", 16)
-	sub_name.add_theme_color_override("font_color", Color("ffffff"))
+	sub_name.add_theme_color_override("font_color", Color("ffd84a"))
 	hb.add_child(sub_name)
 	sub_line = Label.new()
 	sub_line.add_theme_font_size_override("font_size", 16)
@@ -158,4 +159,4 @@ func complete(i: int, reward: int) -> void:
 
 func add_money(n: int) -> void:
 	money += n
-	money_label.text = "$%d" % money
+	money_label.text = "CR %d" % money
