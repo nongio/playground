@@ -44,7 +44,8 @@ var stance := 0.0      # 0 = walking, 1 = idle pose fully applied
 var attack_kind := ""
 var attack_t := 0.0
 var _blink := 2.0
-var _lids: Array[MeshInstance3D] = []
+var head_mat: ShaderMaterial
+var head_scale := 1.12           # VRoid-ish: slightly larger head
 var _base_shoulder_z := 0.12
 
 const UPRIGHT := Basis(Vector3(0, 1, 0), Vector3(0, 0, 1), Vector3(1, 0, 0))
@@ -123,8 +124,8 @@ func _ready() -> void:
 		var side := Mat.box(torso, Vector3(0.03, 0.42, 0.18 * w), Vector3((waist * 1.25 + 0.03) * s, 0.22, 0), vest_pad.darkened(0.15))
 		side.rotation.z = -0.18 * s
 	# high collar: vest outside, coloured inside
-	Mat.cyl(torso, 0.13 * w, 0.2, Vector3(0, 0.79, 0), vest, 16, 0.155 * w)
-	Mat.cyl(torso, 0.1 * w, 0.22, Vector3(0, 0.8, 0.008), collar, 16, 0.118 * w)
+	Mat.cyl(torso, 0.13 * w, 0.13, Vector3(0, 0.76, 0), vest, 16, 0.15 * w)
+	Mat.cyl(torso, 0.1 * w, 0.15, Vector3(0, 0.765, 0.008), collar, 16, 0.115 * w)
 
 	# ---------------- arms: shoulder -> elbow -> fist
 	for s in [-1.0, 1.0]:
@@ -149,7 +150,7 @@ func _ready() -> void:
 		Mat.box(el, Vector3(0.04, 0.07, 0.05), Vector3(-0.055 * s * w, -0.5, 0.04), gloves)  # thumb
 
 	# ---------------- head
-	head.position = Vector3(0, 0.82, 0.0)
+	head.position = Vector3(0, 0.85, 0.0)
 	torso.add_child(head)
 	Mat.cyl(head, (0.06 if f else 0.075) * w, 0.2, Vector3(0, -0.05, 0), skin, 12)
 	_build_head()
@@ -173,92 +174,119 @@ func _vloft(parent: Node3D, sections: Array, color: Color, expo := 2.2) -> MeshI
 
 func _build_head() -> void:
 	var f := female
-	# angular fighter skull: forward chin, squared jaw, cheekbones, cranium
-	var jaw := 0.1 if f else 0.125
-	_vloft(head, [[0.04, 0.075, 0.035, 0.03], [0.08, 0.055, jaw * 0.75, 0.085], [0.14, 0.025, jaw, 0.125],
-		[0.21, 0.005, 0.14, 0.15], [0.28, -0.005, 0.145, 0.16], [0.35, -0.02, 0.14, 0.16],
-		[0.42, -0.03, 0.11, 0.13], [0.47, -0.035, 0.03, 0.03]], skin, 2.0 if f else 2.6)
-	var dark := Color("17121c")
-	if not f:  # brow ridge throws the eyes into shadow
-		var ridge := Mat.box(head, Vector3(0.23, 0.035, 0.05), Vector3(0, 0.305, 0.128), skin)
-		ridge.rotation.x = -0.3
+	head.scale = Vector3.ONE * head_scale
+	# soft anime skull: small chin, smooth cheeks, round cranium
+	var jaw := 0.1 if f else 0.115
+	head_mat = Mat.toon_unique(skin, {"face": 1.0, "iris_color": eye_color, "lash_color": Color("1c1018"),
+		"brow_color": hair.darkened(0.35), "brow_tilt": 0.0 if f else 0.35, "blush": 0.6 if f else 0.0,
+		"face_geo": Vector4(0.068, 0.25, 0.048 if f else 0.044, 0.062 if f else 0.05)})
+	var hm := MeshInstance3D.new()
+	hm.mesh = Starfighter.loft([[0.04, 0.06, 0.03, 0.03], [0.08, 0.05, jaw * 0.72, 0.09], [0.15, 0.03, jaw, 0.13],
+		[0.22, 0.012, 0.142, 0.152], [0.29, 0.0, 0.15, 0.16], [0.36, -0.015, 0.145, 0.16],
+		[0.43, -0.03, 0.115, 0.135], [0.48, -0.035, 0.03, 0.03]], 28, 20, 2.0)
+	hm.basis = UPRIGHT
+	hm.material_override = head_mat
+	head.add_child(hm)
 	for s in [-1.0, 1.0]:
-		var white := Mat.sphere(head, 0.034, Vector3(0.058 * s, 0.272, 0.138), Color("fbfaf6"), {}, 10, 6)
-		white.scale = Vector3(1.35, 0.7 if f else 0.5, 0.35)
-		white.rotation.z = 0.12 * s
-		var iris := Mat.sphere(head, 0.021, Vector3(0.054 * s, 0.271, 0.148), eye_color, {}, 10, 6)
-		iris.scale = Vector3(0.9, 1.15, 0.4)
-		var lid := Mat.box(head, Vector3(0.088, 0.016, 0.03), Vector3(0.058 * s, 0.29, 0.142), dark)
-		lid.rotation.z = 0.14 * s
-		_lids.append(lid)
-		if f:  # lashes flick
-			var lash := Mat.box(head, Vector3(0.03, 0.012, 0.02), Vector3(0.1 * s, 0.296, 0.13), dark)
-			lash.rotation.z = 0.6 * s
-		# thick, fierce brows angled down toward the nose
-		var brow := Mat.box(head, Vector3(0.09, 0.016 if f else 0.026, 0.03), Vector3(0.062 * s, 0.322, 0.142), hair.darkened(0.35))
-		brow.rotation.z = (-0.06 if f else 0.3) * s
-		var ear := Mat.sphere(head, 0.045, Vector3(0.148 * s, 0.24, -0.01), skin, {}, 10, 6)
+		var ear := Mat.sphere(head, 0.04, Vector3(0.148 * s, 0.23, -0.01), skin, {}, 10, 6)
 		ear.scale = Vector3(0.4, 1.0, 0.65)
-	var nose := Mat.cyl(head, 0.024, 0.09, Vector3(0, 0.215, 0.158), skin, 3, 0.0)
-	nose.rotation.x = PI * 0.5 + 0.55
-	Mat.box(head, Vector3(0.022, 0.07, 0.03), Vector3(0, 0.245, 0.15), skin)  # nose bridge
-	Mat.box(head, Vector3(0.06 if f else 0.075, 0.012, 0.02), Vector3(0, 0.135, 0.135), Color("9a4a4a") if f else Color("6a3a3a"))
 	_build_hair()
 
-## A flattened four-sided "lock" of hair: chunky, low-poly, reads well in silhouette.
-func _lock(at: Vector3, dir: Vector3, length: float, width: float, flat := 0.45) -> void:
-	var d := dir.normalized()
-	var out := (at - Vector3(0, 0.26, -0.02)).normalized()
-	var x := d.cross(out)
-	if x.length_squared() < 1e-4:
-		x = d.cross(Vector3.FORWARD)
-	x = x.normalized()
-	var z := x.cross(d).normalized()
-	var mi := Mat.cyl(head, width, length, Vector3.ZERO, hair, 4, 0.0)
-	mi.basis = Basis(x, d, z) * Basis.from_scale(Vector3(1.0, 1.0, flat))
-	mi.position = at + d * length * 0.5
+## A smooth, tapered, slightly flattened hair strand along a cubic bezier.
+static func strand_mesh(cp: Array, width: float, ratio: float, out: Vector3, segs := 10, sides := 7) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var rows := []
+	var nrows := []
+	var n_prev := out
+	for i in segs + 1:
+		var u := float(i) / segs
+		var v := 1.0 - u
+		var pos: Vector3 = v * v * v * cp[0] + 3.0 * v * v * u * cp[1] + 3.0 * v * u * u * cp[2] + u * u * u * cp[3]
+		var tan: Vector3 = (3.0 * v * v * (cp[1] - cp[0]) + 6.0 * v * u * (cp[2] - cp[1]) + 3.0 * u * u * (cp[3] - cp[2])).normalized()
+		var n := n_prev - tan * n_prev.dot(tan)
+		if n.length_squared() < 1e-6:
+			n = tan.cross(Vector3.RIGHT)
+		n = n.normalized()
+		n_prev = n
+		var b := tan.cross(n)
+		var w := width * (1.0 - pow(u, 1.7)) + 0.003
+		var th := w * ratio
+		var row := []
+		var nrow := []
+		for k in sides:
+			var a := TAU * k / sides
+			row.append(pos + b * cos(a) * w + n * sin(a) * th)
+			nrow.append((b * cos(a) / w + n * sin(a) / th).normalized())
+		rows.append(row)
+		nrows.append(nrow)
+	for i in segs:
+		for k in sides:
+			var k2 := (k + 1) % sides
+			Starfighter._tri(st, rows[i][k], rows[i + 1][k], rows[i][k2], nrows[i][k], nrows[i + 1][k], nrows[i][k2])
+			Starfighter._tri(st, rows[i][k2], rows[i + 1][k], rows[i + 1][k2], nrows[i][k2], nrows[i + 1][k], nrows[i + 1][k2])
+	return st.commit()
+
+const HC := Vector3(0, 0.29, -0.025)   # head centre for hair placement
+const HR := 0.168
+
+func _scalp(th: float, ph: float) -> Vector3:
+	return HC + HR * Vector3(sin(ph) * sin(th), cos(ph), sin(ph) * cos(th))
+
+## Add a strand rooted on the scalp at (th, ph): hangs `length` down, puffs out by
+## `puff`, and its tip is pushed by `sweep`.
+func _strand(th: float, ph: float, length: float, width: float, sweep: Vector3, puff := 0.07, ratio := 0.32) -> void:
+	var root := _scalp(th, ph)
+	var out := (root - HC).normalized()
+	var flat_out := Vector3(out.x, 0, out.z).normalized() if Vector2(out.x, out.z).length() > 0.05 else Vector3.BACK
+	var cp := [root - out * 0.03, root + out * puff + Vector3(0, 0.02, 0),
+		root + flat_out * (puff + 0.03) + Vector3(0, -length * 0.5, 0) + sweep * 0.5,
+		root + flat_out * (puff * 0.6) + Vector3(0, -length, 0) + sweep]
+	var mi := MeshInstance3D.new()
+	mi.mesh = strand_mesh(cp, width, ratio, out)
+	mi.material_override = Mat.toon(hair, {"mid_tone": Color(0.9, 0.9, 0.96), "mid_threshold": 0.45})
+	head.add_child(mi)
 
 func _build_hair() -> void:
 	if hair_style == Hair.BALD_BEARD:
-		var beard := Mat.sphere(head, 0.12, Vector3(0, 0.1, 0.06), hair, {}, 12, 8)
-		beard.scale = Vector3(1.15, 0.85, 0.9)
-		var stache := Mat.box(head, Vector3(0.15, 0.035, 0.05), Vector3(0, 0.165, 0.14), hair)
-		stache.rotation.x = -0.2
-		for s in [-1.0, 1.0]:
-			_lock(Vector3(0.05 * s, 0.17, 0.14), Vector3(0.6 * s, -1.0, 0.1), 0.12, 0.04)
+		var beard := Mat.sphere(head, 0.115, Vector3(0, 0.1, 0.055), hair, {}, 16, 10)
+		beard.scale = Vector3(1.15, 0.8, 0.9)
+		var stache := Mat.capsule(head, 0.022, 0.16, Vector3(0, 0.155, 0.135), hair)
+		stache.rotation.z = PI * 0.5
 		return
-	var cap := Mat.sphere(head, 0.165, Vector3(0, 0.36, -0.035), hair, {}, 16, 10)
-	cap.scale = Vector3(1.04, 0.72, 1.1)
+	var cap := Mat.sphere(head, 0.168, Vector3(0, 0.355, -0.035), hair, {"mid_tone": Color(0.9, 0.9, 0.96), "mid_threshold": 0.45}, 24, 14)
+	cap.scale = Vector3(1.05, 0.74, 1.1)
 	match hair_style:
-		Hair.WILD:
-			# big swept-back spikes: the hero silhouette
-			for i in 6:
-				var a := -0.8 + i * 0.32
-				_lock(Vector3(sin(a) * 0.1, 0.43, 0.06 - abs(a) * 0.03), Vector3(sin(a) * 0.6, 0.38, -0.95), 0.42 - abs(a) * 0.08, 0.08)
-			for i in 6:
-				var th := deg_to_rad(110.0 + i * 28.0)
-				_lock(Vector3(sin(th) * 0.13, 0.36, cos(th) * 0.13), Vector3(sin(th) * 0.9, -0.15, cos(th) * 0.7 - 0.4), 0.3, 0.075)
-			for i in 2:  # a couple of loose strands off the forehead
-				var a := -0.45 + i * 0.7
-				_lock(Vector3(sin(a) * 0.09, 0.43, 0.12), Vector3(sin(a) * 0.9 + 0.2, -0.45, 0.6), 0.14, 0.04)
 		Hair.LONG:
-			for i in 7:  # long fall down the back
-				var th := deg_to_rad(110.0 + i * 23.0)
-				_lock(Vector3(sin(th) * 0.14, 0.38, cos(th) * 0.14), Vector3(sin(th) * 0.18, -1.0, cos(th) * 0.18 - 0.1), 0.95, 0.09)
-			for s in [-1.0, 1.0]:  # curtains framing the face
-				_lock(Vector3(0.14 * s, 0.38, 0.07), Vector3(0.18 * s, -1.0, 0.04), 0.62, 0.07)
-				_lock(Vector3(0.155 * s, 0.37, -0.01), Vector3(0.22 * s, -1.0, -0.06), 0.8, 0.085)
-			for i in 5:  # swept bangs
-				var a := -0.6 + i * 0.3
-				_lock(Vector3(sin(a) * 0.11, 0.45, 0.1), Vector3(sin(a) * 0.3 + 0.25, -0.75, 0.75), 0.17, 0.05)
+			for i in 11:  # long curtain down the back
+				var th := deg_to_rad(95.0 + i * 17.0)
+				_strand(th, deg_to_rad(68.0), 0.95 + 0.05 * sin(i * 1.7), 0.075, Vector3(sin(th) * 0.04, 0, -0.04))
+			for s in [-1.0, 1.0]:  # side locks framing the face
+				_strand(deg_to_rad(68.0) * s, deg_to_rad(62.0), 0.62, 0.055, Vector3(0.02 * s, 0, 0.05), 0.04)
+				_strand(deg_to_rad(82.0) * s, deg_to_rad(66.0), 0.7, 0.06, Vector3(0.03 * s, 0, 0.0), 0.05)
+			for i in 6:  # wispy bangs that stop at the brows
+				var th := deg_to_rad(-42.0 + i * 16.8)
+				_strand(th, deg_to_rad(36.0), 0.11, 0.045, Vector3(sin(th) * 0.03 + 0.012, 0, 0.03), 0.04)
+		Hair.WILD:
+			for i in 9:  # swept-back, flicked-out layers
+				var th := deg_to_rad(80.0 + i * 25.0)
+				_strand(th, deg_to_rad(62.0), 0.28, 0.07, Vector3(sin(th) * 0.16, 0.12, cos(th) * 0.14 - 0.1), 0.08, 0.4)
+			for i in 5:  # top strands swept up and back
+				var th := deg_to_rad(-50.0 + i * 25.0)
+				_strand(th, deg_to_rad(22.0), -0.06, 0.07, Vector3(sin(th) * 0.12, 0.08, -0.3), 0.06, 0.4)
+			for i in 5:  # bangs
+				var th := deg_to_rad(-40.0 + i * 20.0)
+				_strand(th, deg_to_rad(38.0), 0.12, 0.048, Vector3(sin(th) * 0.06, 0, 0.035), 0.04)
 		Hair.SPIKY:
-			for i in 11:
-				var th := deg_to_rad(i * 33.0 + 10.0)
-				var front := cos(th) > 0.6
-				var dir := Vector3(sin(th) * 0.7, 0.6, cos(th) * 0.6 - 0.3) if not front else Vector3(sin(th) * 0.4, -0.5, 0.85)
-				_lock(Vector3(sin(th) * 0.13, 0.42, cos(th) * 0.13), dir, 0.24 if not front else 0.13, 0.07)
+			for i in 10:
+				var th := deg_to_rad(i * 36.0 + 18.0)
+				var front := cos(th) > 0.55
+				if front:
+					_strand(th, deg_to_rad(40.0), 0.1, 0.045, Vector3(sin(th) * 0.05, 0, 0.04), 0.04)
+				else:
+					_strand(th, deg_to_rad(45.0), -0.1, 0.065, Vector3(sin(th) * 0.14, 0.06, cos(th) * 0.12 - 0.06), 0.07, 0.45)
 		Hair.FLAT:
-			var top := Mat.sphere(head, 0.18, Vector3(0, 0.44, -0.03), hair, {}, 16, 8)
+			var top := Mat.sphere(head, 0.18, Vector3(0, 0.44, -0.03), hair, {}, 20, 10)
 			top.scale = Vector3(1.0, 0.45, 1.05)
 
 # ---------------------------------------------------------------- animation
@@ -273,9 +301,8 @@ func _process(delta: float) -> void:
 	_blink -= delta
 	if _blink < 0.0:
 		_blink = randf_range(2.5, 5.0)
-	var closed := _blink < 0.12
-	for l in _lids:
-		l.scale.y = 3.2 if closed else 1.0
+	if head_mat:
+		head_mat.set_shader_parameter("eye_open", 0.0 if _blink < 0.12 else 1.0)
 	if auto_idle:
 		animate(delta, 0.0, false)
 

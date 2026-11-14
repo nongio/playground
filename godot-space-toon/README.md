@@ -30,6 +30,16 @@ The fighters come from `scripts/starfighter.gd`, built from procedural meshes:
   fins on the spine and belly
 - wingtip rails and chunky landing gear
 
+**VRoid-style faces and hair.** Faces aren't geometry. The toon shader paints them onto
+the head (`face` uniforms in `toon_common.gdshaderinc`), so they stay crisp at any zoom.
+Each eye has a gradient iris with a pupil and two highlights, a thick upper lash line
+that flicks into a wing, and a lower lash. There are also tapered brows (with a tilt for
+fierce or gentle), a nose tick, a mouth (can open), blush, and blinking via `eye_open`.
+Hair is made of smooth, tapered, slightly flat bezier strands (`Character.strand_mesh`)
+over a cap. Open `dev_lineup.tscn` for a close-up line-up.
+
+![faces](screenshot_faces.png)
+
 The crew uses `scripts/character.gd`: 80s-anime humans at about seven heads tall, built
 from lofted parts on a joint rig (hips, knees, shoulders, elbows, head).
 - **Options:** height, bulk, female proportions, four hair styles (wild, long, spiky,
