@@ -32,14 +32,16 @@ func _build() -> void:
 	_build_sky()
 	Mat.painted = false
 	jets.append(_jet(Vector3(-2.5, 0, 1.5), deg_to_rad(12), Color("2f7fd8"), C_WHITE, C_ORANGE, Color("ff6fb8")))
-	jets.append(_jet(Vector3(5.5, 0, -4.5), deg_to_rad(-8), Color("e0363b"), C_WHITE, Color("ffc23a"), Color("8fd8ff")))
-	jets[0].scale = Vector3.ONE * 0.75
-	jets[1].scale = Vector3.ONE * 0.7
+	jets.append(_jet(Vector3(5.5, 0, -4.5), deg_to_rad(-8), Color("d9343a"), Color("f1e7da"), Color("f2b632"), Color("ffc04a")))
+	jets[0].scale = Vector3.ONE * 0.72
+	jets[1].scale = Vector3.ONE * 0.66
 	_build_crew()
 	player.body.helmet = false
 	player.body.suit = C_WHITE
 	player.body.accent = Color("3d79c9")
 	player.body.hair = Color("5a3a26")
+	if "--talked" in OS.get_cmdline_user_args():
+		talked = true   # debug: skip straight to boarding
 	player.bounds = Rect2(-12.8, -8.8, 26.0, 21.5)
 	player.obstacles = []
 	for j in jets:
@@ -168,58 +170,15 @@ func _build_sky() -> void:
 # ---------------------------------------------------------------- cels
 
 func _jet(pos: Vector3, yaw: float, main: Color, trim: Color, accent: Color, glass: Color) -> Node3D:
-	# original design: swept-wing fighter, nose on local +X, two-tone hull
-	var j := Node3D.new()
+	var j := Starfighter.new()
+	j.main = main
+	j.trim = trim
+	j.accent = accent
+	j.glass = glass
 	j.position = pos
 	j.rotation.y = yaw
 	add_child(j)
-	var b := Node3D.new()
-	b.position.y = 1.75
-	j.add_child(b)
-	Mat.sphere(b, 1.0, Vector3.ZERO, main).scale = Vector3(4.2, 0.62, 0.95)
-	Mat.sphere(b, 1.0, Vector3(0.1, -0.2, 0), trim).scale = Vector3(4.0, 0.52, 0.9)
-	Mat.sphere(b, 1.0, Vector3(-0.8, 0.03, 0), trim).scale = Vector3(2.6, 0.63, 0.32)   # spine stripe
-	var nose := Mat.cyl(b, 0.46, 1.9, Vector3(4.6, -0.05, 0), main, 20, 0.04)
-	nose.rotation.z = -PI * 0.5
-	# side cannon pods with coloured tips
-	for s in [-1.0, 1.0]:
-		var pod := Mat.capsule(b, 0.24, 2.2, Vector3(2.5, -0.35, 0.95 * s), main)
-		pod.rotation.z = PI * 0.5
-		var tip := Mat.cyl(b, 0.24, 0.6, Vector3(3.85, -0.35, 0.95 * s), accent, 16, 0.12)
-		tip.rotation.z = -PI * 0.5
-		# intakes
-		Mat.box(b, Vector3(2.4, 0.55, 0.45), Vector3(0.1, -0.08, 0.95 * s), main)
-		Mat.box(b, Vector3(0.1, 0.42, 0.34), Vector3(1.32, -0.08, 0.95 * s), C_DARK)
-		# swept wings
-		var wing := Mat.box(b, Vector3(2.0, 0.1, 2.6), Vector3(-1.9, -0.2, 1.9 * s), trim)
-		wing.rotation.y = -0.6 * s
-		Mat.box(wing, Vector3(0.9, 0.12, 0.35), Vector3(-0.3, 0.0, 1.15 * s), main)
-		# canted tail fins + stabilisers
-		var fin := Mat.box(b, Vector3(1.7, 1.6, 0.1), Vector3(-3.2, 0.95, 0.55 * s), main)
-		fin.rotation = Vector3(0.3 * s, 0, 0.5)
-		Mat.box(fin, Vector3(0.6, 0.35, 0.12), Vector3(-0.1, 0.0, 0.0), trim)
-		var stab := Mat.box(b, Vector3(1.1, 0.08, 1.2), Vector3(-3.6, 0.0, 1.1 * s), trim)
-		stab.rotation.y = -0.5 * s
-		# engines
-		var eng := Mat.cyl(b, 0.4, 0.9, Vector3(-4.0, -0.05, 0.42 * s), Color("5a6270"), 18)
-		eng.rotation.z = PI * 0.5
-		var glow := Mat.cyl(b, 0.28, 0.05, Vector3(-4.46, -0.05, 0.42 * s), Color("ffb36a"), 18, -1.0, {"emission_color": Color("ff7a2a")})
-		glow.rotation.z = PI * 0.5
-		# rear gear
-		Mat.cyl(b, 0.07, 1.1, Vector3(-1.0, -0.95, 1.0 * s), Color("8a929e"), 8)
-		Mat.cyl(b, 0.34, 0.24, Vector3(-1.0, -1.42, 1.0 * s), C_DARK, 16).rotation.x = PI * 0.5
-	Mat.cyl(b, 0.07, 1.1, Vector3(2.8, -0.95, 0), Color("8a929e"), 8)
-	Mat.cyl(b, 0.27, 0.2, Vector3(2.8, -1.48, 0), C_DARK, 16).rotation.x = PI * 0.5
-	# canopy on a hinge so it can swing open
-	var hinge := Node3D.new()
-	hinge.position = Vector3(0.4, 0.45, 0)
-	b.add_child(hinge)
-	var can := Mat.sphere(hinge, 1.0, Vector3(1.3, 0.05, 0), glass, {"gloss": 1.0, "highlight": 1.0, "highlight_size": 0.97})
-	can.scale = Vector3(1.6, 0.55, 0.52)
-	Mat.box(hinge, Vector3(0.14, 0.5, 0.95), Vector3(-0.2, 0.05, 0), main)
-	j.set_meta("hinge", hinge)
-	# seat visible when opened
-	Mat.box(b, Vector3(0.5, 0.7, 0.55), Vector3(1.2, 0.5, 0), Color("6a2a34"))
+	j.set_meta("hinge", j.hinge)
 	return j
 
 func _build_crew() -> void:

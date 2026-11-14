@@ -14,8 +14,14 @@ uniform float highlight = 0.0;        // cartoon: hard white blob strength
 uniform float highlight_size = 0.96;
 uniform float gloss = 0.0;            // anime: glossy streaks (glass, canopies, visors)
 uniform vec4 emission_color : source_color = vec4(0.0, 0.0, 0.0, 1.0);
+// two-tone livery in mesh-local space: paint2 below a wavy y line, plus a chevron
+// band (x: centre, y: half width, z: slope over |z|, w: on/off)
+uniform vec4 paint2 : source_color = vec4(1.0);
+uniform float paint2_below = -1000.0;
+uniform vec4 chevron = vec4(0.0);
 
 varying vec3 wpos;
+varying vec3 lpos;
 
 float tc_hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float tc_noise(vec2 p) {
@@ -25,10 +31,20 @@ float tc_noise(vec2 p) {
 
 void vertex() {
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	lpos = VERTEX;
 }
 
 void fragment() {
 	vec3 c = albedo.rgb;
+	if (lpos.y < paint2_below + 0.05 * sin(lpos.x * 1.4)) {
+		c = paint2.rgb;
+	}
+	if (chevron.w > 0.0) {
+		float v = lpos.x + abs(lpos.z) * chevron.z - chevron.x;
+		if (abs(v) < chevron.y && lpos.y > paint2_below) {
+			c = paint2.rgb;
+		}
+	}
 #ifdef PAINTED
 	if (style_anime > 0.5) {
 		// gouache-ish background: big soft colour drift + dry-brush streaks

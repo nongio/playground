@@ -19,8 +19,20 @@ hovering robot sidekick.
 ![hangar close-up](screenshot_hangar_close.png)
 
 A station hangar with painted walls, a floor with markings, and a toothed bay-door ring
-open to space. Two original swept-wing fighters (lined, glossy cels) are parked inside
-with crew. Talk to Chief Okada, then walk to the blue fighter's side: its canopy swings
+open to space. Two 80s-anime-style starfighters (lined, glossy cels) are parked inside
+with crew.
+
+The fighters come from `scripts/starfighter.gd`, built from procedural meshes:
+- a hull lofted through superellipse cross-sections with Catmull-Rom smoothing
+- tapered, swept prisms for the wings, fins and stabilisers
+- a bubble canopy on a rear hinge
+- a black intake slot with a pale lip, orange cheek cannon pods and rows of blade
+  fins on the spine and belly
+- wingtip rails and chunky landing gear
+
+The two-tone livery (white belly with a wavy split, plus a chevron band) is painted
+in the toon shader from mesh-local position, using `paint2`, `paint2_below` and
+`chevron`. Colours are exported, so a new paint job is just a few assignments. Talk to Chief Okada, then walk to the blue fighter's side: its canopy swings
 open and you climb in. The planet outside lines up with the door from every camera
 position because it sits further along the ortho view direction.
 
@@ -56,7 +68,7 @@ so it runs on weak GPUs and exports to web. The shaders also work under Forward+
 
 Loop: collect 6 fuel crystals, switch on the beacon, then walk to the rocket to launch.
 
-Headless screenshot: `godot --rendering-driver opengl3 [res://hangar.tscn] -- --screenshot=out.png [--pos=x,z] [--zoom=16] [--style=anime] [--frames=90]`
+Headless screenshot: `godot --rendering-driver opengl3 [res://hangar.tscn] -- --screenshot=out.png [--pos=x,z] [--zoom=16] [--style=anime] [--frames=90] [--talked]`
 
 ## How the look is built
 
