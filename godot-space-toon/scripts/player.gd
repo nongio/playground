@@ -22,6 +22,15 @@ func _ready() -> void:
 	if body is Character:
 		body.auto_idle = false
 
+func _unhandled_input(e: InputEvent) -> void:
+	if frozen or not (e is InputEventKey and e.pressed and not e.echo):
+		return
+	if body.has_method("attack"):
+		if e.physical_keycode == KEY_J:
+			body.attack("punch")
+		elif e.physical_keycode == KEY_K:
+			body.attack("kick")
+
 func _physics_process(delta: float) -> void:
 	if frozen:
 		return

@@ -54,7 +54,7 @@ func _controls(root: Control) -> void:
 	var hb := HBoxContainer.new()
 	hb.add_theme_constant_override("separation", 18)
 	p.add_child(hb)
-	for c in [["WASD", "Move"], ["SPACE", "Jetpack hop"], ["WHEEL", "Zoom"], ["1 / 2", "Scene"], ["TAB", "Style"]]:
+	for c in [["WASD", "Move"], ["SPACE", "Hop"], ["J / K", "Punch / Kick"], ["WHEEL", "Zoom"], ["1 / 2", "Scene"], ["TAB", "Style"]]:
 		var vb := VBoxContainer.new()
 		vb.alignment = BoxContainer.ALIGNMENT_CENTER
 		hb.add_child(vb)

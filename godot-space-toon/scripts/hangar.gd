@@ -36,10 +36,14 @@ func _build() -> void:
 	jets[0].scale = Vector3.ONE * 0.72
 	jets[1].scale = Vector3.ONE * 0.66
 	_build_crew()
-	var kai := Character.new()   # the player: wild dark hair, white suit, teal padded vest
-	kai.height = 3.1
-	kai.hair = Color("3a2a2e")
+	var kai := Character.new()   # the player: wild dark hair, white suit, blue padded vest
+	kai.height = 3.15
+	kai.idle = Character.Idle.FIGHT
 	player.body = kai
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--pose="):   # debug: freeze an attack for screenshots
+			kai.attack(a.trim_prefix("--pose="))
+			kai.hold_attack = true
 	player.rotation.y = deg_to_rad(40)
 	if "--walk" in OS.get_cmdline_user_args():
 		player.forced_input = Vector2(-1, 0)
@@ -185,47 +189,52 @@ func _jet(pos: Vector3, yaw: float, main: Color, trim: Color, accent: Color, gla
 	return j
 
 func _build_crew() -> void:
-	# Chief Okada: big, heavy-set, flat-top, navy coat over an orange turtleneck
+	# Chief Okada: heavyweight bruiser, shaved head and beard, sleeveless coat
 	chief = Character.new()
-	chief.height = 3.35
-	chief.bulk = 1.45
-	chief.hair_style = Character.Hair.FLAT
-	chief.hair = Color("4a4a52")
-	chief.skin = Color("b98a6a")
-	chief.suit = Color("48506a")
-	chief.vest = Color("2a3350")
-	chief.vest_pad = Color("3c4870")
-	chief.collar = Color("e88a3a")
-	chief.gloves = Color("8a8f9a")
-	chief.boots = Color("22252e")
+	chief.height = 3.4
+	chief.bulk = 1.4
+	chief.hair_style = Character.Hair.BALD_BEARD
+	chief.idle = Character.Idle.ARMS_CROSSED
+	chief.bare_arms = true
 	chief.long_coat = true
+	chief.hair = Color("3a3238")
+	chief.skin = Color("b07a58")
+	chief.suit = Color("3a3f52")
+	chief.vest = Color("23293f")
+	chief.vest_pad = Color("c46a2a")
+	chief.collar = Color("e88a3a")
+	chief.gloves = Color("5a4030")
+	chief.boots = Color("1c1e26")
 	add_child(chief)
 	chief.position = Vector3(4.2, 0, 3.0)
 	chief.rotation.y = deg_to_rad(35)
-	# Ren: pilot, long blonde hair, cream suit with a magenta vest
+	# Ren: ace pilot, long blonde hair, red bodysuit with white armour panels
 	var ren := Character.new()
 	ren.female = true
-	ren.height = 2.85
+	ren.height = 2.95
 	ren.hair_style = Character.Hair.LONG
+	ren.idle = Character.Idle.HAND_ON_HIP
 	ren.hair = Color("f2c85a")
-	ren.suit = Color("f3ece2")
-	ren.vest = Color("c93a5a")
-	ren.vest_pad = Color("e8708a")
-	ren.collar = Color("f3ece2")
-	ren.boots = Color("8a2a40")
+	ren.eye_color = Color("2a6aa8")
+	ren.suit = Color("c8283c")
+	ren.vest = Color("f2eee6")
+	ren.vest_pad = Color("c8283c")
+	ren.collar = Color("1c2030")
+	ren.gloves = Color("f2eee6")
+	ren.boots = Color("f2eee6")
 	add_child(ren)
 	ren.position = Vector3(2.7, 0, 3.3)
 	ren.rotation.y = deg_to_rad(15)
 	# Pip: kid mechanic, red spiky hair, green overalls
 	var pip := Character.new()
-	pip.height = 2.25
+	pip.height = 2.3
 	pip.hair_style = Character.Hair.SPIKY
 	pip.hair = Color("d2402e")
-	pip.suit = Color("7aa86e")
-	pip.vest = Color("4f7a4a")
-	pip.vest_pad = Color("9cc48a")
+	pip.suit = Color("6e9a62")
+	pip.vest = Color("e8b33a")
+	pip.vest_pad = Color("6e9a62")
 	pip.collar = Color("e8e2cc")
-	pip.gloves = Color("e8c24a")
+	pip.gloves = Color("3a3a3a")
 	pip.boots = Color("5a4a3a")
 	add_child(pip)
 	pip.position = Vector3(5.3, 0, 4.6)
