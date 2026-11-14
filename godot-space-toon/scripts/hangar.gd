@@ -13,7 +13,7 @@ const C_WHITE := Color("eef1f6")
 const C_ORANGE := Color("f2a03a")
 const C_DARK := Color("23262c")
 
-var chief: Astronaut
+var chief: Character
 var talked := false
 var boarded := false
 var jets: Array[Node3D] = []
@@ -36,10 +36,13 @@ func _build() -> void:
 	jets[0].scale = Vector3.ONE * 0.72
 	jets[1].scale = Vector3.ONE * 0.66
 	_build_crew()
-	player.body.helmet = false
-	player.body.suit = C_WHITE
-	player.body.accent = Color("3d79c9")
-	player.body.hair = Color("5a3a26")
+	var kai := Character.new()   # the player: wild dark hair, white suit, teal padded vest
+	kai.height = 3.1
+	kai.hair = Color("3a2a2e")
+	player.body = kai
+	player.rotation.y = deg_to_rad(40)
+	if "--walk" in OS.get_cmdline_user_args():
+		player.forced_input = Vector2(-1, 0)
 	if "--talked" in OS.get_cmdline_user_args():
 		talked = true   # debug: skip straight to boarding
 	player.bounds = Rect2(-12.8, -8.8, 26.0, 21.5)
@@ -182,22 +185,51 @@ func _jet(pos: Vector3, yaw: float, main: Color, trim: Color, accent: Color, gla
 	return j
 
 func _build_crew() -> void:
-	chief = Astronaut.new()
-	chief.helmet = false
-	chief.suit = Color("6e5a8e")
-	chief.accent = Color("c9c2d6")
-	chief.hair = Color("d9b25a")
+	# Chief Okada: big, heavy-set, flat-top, navy coat over an orange turtleneck
+	chief = Character.new()
+	chief.height = 3.35
+	chief.bulk = 1.45
+	chief.hair_style = Character.Hair.FLAT
+	chief.hair = Color("4a4a52")
+	chief.skin = Color("b98a6a")
+	chief.suit = Color("48506a")
+	chief.vest = Color("2a3350")
+	chief.vest_pad = Color("3c4870")
+	chief.collar = Color("e88a3a")
+	chief.gloves = Color("8a8f9a")
+	chief.boots = Color("22252e")
+	chief.long_coat = true
 	add_child(chief)
-	chief.position = Vector3(4.0, 0, 3.0)
-	chief.rotation.y = deg_to_rad(150)
-	var mech := Astronaut.new()
-	mech.helmet = false
-	mech.suit = Color("7aa86e")
-	mech.accent = Color("e8e2cc")
-	mech.hair = Color("c2412e")
-	add_child(mech)
-	mech.position = Vector3(-2.0, 0, -1.6)
-	mech.rotation.y = deg_to_rad(20)
+	chief.position = Vector3(4.2, 0, 3.0)
+	chief.rotation.y = deg_to_rad(35)
+	# Ren: pilot, long blonde hair, cream suit with a magenta vest
+	var ren := Character.new()
+	ren.female = true
+	ren.height = 2.85
+	ren.hair_style = Character.Hair.LONG
+	ren.hair = Color("f2c85a")
+	ren.suit = Color("f3ece2")
+	ren.vest = Color("c93a5a")
+	ren.vest_pad = Color("e8708a")
+	ren.collar = Color("f3ece2")
+	ren.boots = Color("8a2a40")
+	add_child(ren)
+	ren.position = Vector3(2.7, 0, 3.3)
+	ren.rotation.y = deg_to_rad(15)
+	# Pip: kid mechanic, red spiky hair, green overalls
+	var pip := Character.new()
+	pip.height = 2.25
+	pip.hair_style = Character.Hair.SPIKY
+	pip.hair = Color("d2402e")
+	pip.suit = Color("7aa86e")
+	pip.vest = Color("4f7a4a")
+	pip.vest_pad = Color("9cc48a")
+	pip.collar = Color("e8e2cc")
+	pip.gloves = Color("e8c24a")
+	pip.boots = Color("5a4a3a")
+	add_child(pip)
+	pip.position = Vector3(5.3, 0, 4.6)
+	pip.rotation.y = deg_to_rad(70)
 
 # ---------------------------------------------------------------- logic
 

@@ -135,7 +135,8 @@ func follow_amount() -> float:
 
 func _cam_target() -> Vector3:
 	var k: float = lerp(1.0, follow_amount(), clamp((zoom - 6.0) / 10.0, 0.0, 1.0))
-	return Vector3(player.position.x * k, (1.0 - k) * 3.0, player.position.z * k) + cam_offset * clamp((zoom - 6.0) / 10.0, 0.0, 1.0)
+	var close: float = 1.0 - clamp((zoom - 6.0) / 6.0, 0.0, 1.0)
+	return Vector3(player.position.x * k, (1.0 - k) * 3.0 + close * 2.3, player.position.z * k) + cam_offset * clamp((zoom - 6.0) / 10.0, 0.0, 1.0)
 
 func _process(delta: float) -> void:
 	t += delta

@@ -30,6 +30,17 @@ The fighters come from `scripts/starfighter.gd`, built from procedural meshes:
   fins on the spine and belly
 - wingtip rails and chunky landing gear
 
+The crew uses `scripts/character.gd`: 80s-anime humans at about seven heads tall, built
+from lofted parts on a joint rig (hips, knees, shoulders, elbows, head).
+- **Options:** height, bulk, female proportions, four hair styles (wild, long, spiky,
+  flat-top) made of tapered clumps, and a padded vest or long coat with quilted pads, a
+  laced front and a high two-tone collar.
+- **Details:** gloves, boots, a simple face with blinking eyes, plus a walk cycle and idle
+  breathing.
+- **Cast:** Kai (player), Ren (pilot), Chief Okada and Pip (kid mechanic).
+
+![crew](screenshot_crew.png)
+
 The two-tone livery (white belly with a wavy split, plus a chevron band) is painted
 in the toon shader from mesh-local position, using `paint2`, `paint2_below` and
 `chevron`. Colours are exported, so a new paint job is just a few assignments. Talk to Chief Okada, then walk to the blue fighter's side: its canopy swings
@@ -68,7 +79,7 @@ so it runs on weak GPUs and exports to web. The shaders also work under Forward+
 
 Loop: collect 6 fuel crystals, switch on the beacon, then walk to the rocket to launch.
 
-Headless screenshot: `godot --rendering-driver opengl3 [res://hangar.tscn] -- --screenshot=out.png [--pos=x,z] [--zoom=16] [--style=anime] [--frames=90] [--talked]`
+Headless screenshot: `godot --rendering-driver opengl3 [res://hangar.tscn] -- --screenshot=out.png [--pos=x,z] [--zoom=16] [--style=anime] [--frames=90] [--talked] [--walk]`
 
 ## How the look is built
 

@@ -6,17 +6,21 @@ const SPEED := 4.5
 const GRAVITY := 6.5
 const JUMP := 5.2
 
-var body := Astronaut.new()
+var body: Node3D = Astronaut.new()   # or a Character; anything with animate()
 var camera: Camera3D
 var world_radius := 10.6
 var bounds := Rect2()        # if set, clamp to this x/z rect instead of the radius
 var obstacles: Array = []    # [Vector2 center, float radius]
 var vel_y := 0.0
 var frozen := false
+var forced_input := Vector2.ZERO   # debug/demo: walk without keys
 
 func _ready() -> void:
 	add_child(body)
-	body.scale = Vector3.ONE * 1.15
+	if body is Astronaut:
+		body.scale = Vector3.ONE * 1.15
+	if body is Character:
+		body.auto_idle = false
 
 func _physics_process(delta: float) -> void:
 	if frozen:
@@ -26,6 +30,8 @@ func _physics_process(delta: float) -> void:
 	if Input.is_physical_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT): input.x += 1
 	if Input.is_physical_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP): input.y -= 1
 	if Input.is_physical_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN): input.y += 1
+	if forced_input != Vector2.ZERO:
+		input = forced_input
 	input = input.limit_length(1.0)
 
 	# camera-relative movement so "up" is up the screen
