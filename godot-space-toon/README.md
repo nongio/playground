@@ -40,6 +40,36 @@ over a cap. Open `dev_lineup.tscn` for a close-up line-up.
 
 ![faces](screenshot_faces.png)
 
+### Using VRoid Studio characters (recommended for final art)
+
+Procedural characters have a quality ceiling. For proper anime characters, author them in
+**VRoid Studio** (free) and export a `.vrm`. A VRM is a glTF binary, so the game loads it
+with Godot's **built-in** glTF loader. No add-on is needed.
+
+```gdscript
+var hero := VrmCharacter.new()
+hero.vrm_path = "res://characters/my_hero.vrm"
+hero.height = 3.1
+hero.idle = Character.Idle.FIGHT
+player.body = hero        # or add_child(hero) for an NPC
+```
+
+`scripts/vrm_character.gd` takes care of the rest:
+- reads the VRM humanoid bone map (VRM 0.x and 1.0)
+- swaps every material for the cel/ink toon shader while keeping the model's textures
+  (the toon shader gained `albedo_tex` and an `alpha_cut` cut-out)
+- detects which way the model faces, measures its real height, and rotates the T-pose
+  arms down
+- drives the skeleton with the same procedural walk, idle stances, punch and kick as the
+  built-in crew
+
+`dev_lineup.tscn` shows a VRM next to the procedural crew.
+
+![vrm](screenshot_vrm.png)
+
+*Test model:* `characters/test/Godette_vrm_v4.vrm` (CC-BY 3.0, see `characters/test/LICENSE.txt`)
+is only a stand-in until the game's own VRoid characters are exported.
+
 The crew uses `scripts/character.gd`: 80s-anime humans at about seven heads tall, built
 from lofted parts on a joint rig (hips, knees, shoulders, elbows, head).
 - **Options:** height, bulk, female proportions, four hair styles (wild, long, spiky,

@@ -396,7 +396,10 @@ func animate(delta: float, speed: float, airborne: bool) -> void:
 		if u >= 1.0:
 			attack_kind = ""
 
-	# --- apply, keeping feet flat on the floor
+	_apply_pose(pose, bob, airborne)
+
+## Push a computed pose onto the rig. VrmCharacter overrides this to drive bones.
+func _apply_pose(pose: Dictionary, bob: float, airborne: bool) -> void:
 	for i in 2:
 		var h: Vector3 = pose["hip%d" % i]
 		hips[i].rotation = h + Vector3(-0.6 if airborne else 0.0, 0, 0)

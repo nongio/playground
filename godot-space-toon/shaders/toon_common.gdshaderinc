@@ -6,6 +6,9 @@
 global uniform float style_anime;
 
 uniform vec4 albedo : source_color = vec4(1.0);
+// textured models (e.g. VRoid/VRM): albedo * texture, optional alpha cut-out
+uniform sampler2D albedo_tex : source_color, hint_default_white, filter_linear_mipmap, repeat_enable;
+uniform float alpha_cut = 0.0;
 uniform vec4 shadow_tone : source_color = vec4(0.58, 0.54, 0.80, 1.0);
 uniform vec4 mid_tone : source_color = vec4(1.0);
 uniform float mid_threshold = 0.3;
@@ -95,7 +98,11 @@ void vertex() {
 }
 
 void fragment() {
-	vec3 c = albedo.rgb;
+	vec4 tex = texture(albedo_tex, UV);
+	if (alpha_cut > 0.0 && tex.a * albedo.a < alpha_cut) {
+		discard;
+	}
+	vec3 c = albedo.rgb * tex.rgb;
 	if (lpos.y < paint2_below + 0.05 * sin(lpos.x * 1.4)) {
 		c = paint2.rgb;
 	}

@@ -1,0 +1,4 @@
+Godette_vrm_v4.vrm - test stand-in until VRoid exports are added.
+Original Godette model Copyright (C) SirRichard94 - https://github.com/SirRichard94/low-poly-godette
+VRM adaptation Copyright (C) 2021 Lyuma. Licensed CC-BY 3.0 (https://creativecommons.org/licenses/by/3.0/).
+Obtained from the godot-vrm sample files: https://github.com/V-Sekai/godot-vrm
