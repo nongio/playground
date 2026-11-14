@@ -61,11 +61,11 @@ func _ready() -> void:
 	# ---------------- legs: hip -> knee -> ankle
 	var hipw := (0.215 if f else 0.2) * w
 	for s in [-1.0, 1.0]:
-		var hip := _joint(body_root, Vector3((0.1 if f else 0.105) * s * w, 1.56, 0))
+		var hip := _joint(body_root, Vector3((0.118 if f else 0.13) * s * w, 1.56, 0))
 		hips.append(hip)
 		var tw := 0.9 if f else 1.0
-		_vloft(hip, [[-0.72, 0.0, 0.07 * w, 0.075 * w], [-0.55, 0.018, 0.095 * w * tw, 0.1 * w],
-			[-0.3, 0.022, 0.112 * w * tw, 0.118 * w], [-0.05, 0.0, 0.12 * w * tw, 0.12 * w], [0.06, 0.0, 0.11 * w, 0.11 * w]], suit)
+		_vloft(hip, [[-0.72, 0.0, 0.068 * w, 0.075 * w], [-0.55, 0.018, 0.088 * w * tw, 0.1 * w],
+			[-0.3, 0.022, 0.1 * w * tw, 0.115 * w], [-0.05, 0.0, 0.105 * w * tw, 0.118 * w], [0.06, 0.0, 0.095 * w, 0.105 * w]], suit)
 		var knee := _joint(hip, Vector3(0, -0.72, 0))
 		knees.append(knee)
 		_vloft(knee, [[-0.7, 0.0, 0.05 * w, 0.055 * w], [-0.45, -0.015, 0.068 * w, 0.075 * w],
@@ -232,15 +232,15 @@ func _build_hair() -> void:
 	match hair_style:
 		Hair.WILD:
 			# big swept-back spikes: the hero silhouette
-			for i in 7:
-				var a := -0.9 + i * 0.3
-				_lock(Vector3(sin(a) * 0.08, 0.44, 0.04 - abs(a) * 0.03), Vector3(sin(a) * 0.55, 0.75, -0.75), 0.4 - abs(a) * 0.08, 0.075)
+			for i in 6:
+				var a := -0.8 + i * 0.32
+				_lock(Vector3(sin(a) * 0.1, 0.43, 0.06 - abs(a) * 0.03), Vector3(sin(a) * 0.6, 0.38, -0.95), 0.42 - abs(a) * 0.08, 0.08)
 			for i in 6:
 				var th := deg_to_rad(110.0 + i * 28.0)
 				_lock(Vector3(sin(th) * 0.13, 0.36, cos(th) * 0.13), Vector3(sin(th) * 0.9, -0.15, cos(th) * 0.7 - 0.4), 0.3, 0.075)
-			for i in 3:  # a few loose strands over the forehead
-				var a := -0.5 + i * 0.5
-				_lock(Vector3(sin(a) * 0.09, 0.42, 0.12), Vector3(sin(a) * 0.5 + 0.15, -0.9, 0.55), 0.16, 0.04)
+			for i in 2:  # a couple of loose strands off the forehead
+				var a := -0.45 + i * 0.7
+				_lock(Vector3(sin(a) * 0.09, 0.43, 0.12), Vector3(sin(a) * 0.9 + 0.2, -0.45, 0.6), 0.14, 0.04)
 		Hair.LONG:
 			for i in 7:  # long fall down the back
 				var th := deg_to_rad(110.0 + i * 23.0)
