@@ -29,7 +29,7 @@ func _ready() -> void:
 	Mat.box(body_root, Vector3(0.55, 0.65, 0.3), Vector3(0, 1.15, -0.4), ACCENT)  # backpack
 	# big round helmet with a dark visor and a hard painted highlight
 	Mat.sphere(body_root, 0.46, Vector3(0, 1.88, 0), SUIT, {"highlight": 0.5, "highlight_size": 0.985})
-	var visor := Mat.sphere(body_root, 0.36, Vector3(0, 1.9, 0.2), VISOR, {"highlight": 1.0, "highlight_size": 0.97})
+	var visor := Mat.sphere(body_root, 0.36, Vector3(0, 1.9, 0.2), VISOR, {"highlight": 1.0, "highlight_size": 0.97, "gloss": 1.0})
 	visor.scale = Vector3(1.0, 0.8, 0.65)
 	Mat.cyl(body_root, 0.02, 0.4, Vector3(0.22, 2.4, -0.1), BOOT, 6)
 	Mat.sphere(body_root, 0.07, Vector3(0.22, 2.62, -0.1), Color("ff4f6d"), {"emission_color": Color("c2183b")})

@@ -12,6 +12,7 @@ var money := 0
 var money_label: Label
 var sub_name: Label
 var sub_line: Label
+var style_label: Label
 var lines := [
 	["B0LT", "Scanners say this rock is 40% crystal, 60% suspicious."],
 	["B0LT", "Remember: low gravity. Hop responsibly."],
@@ -52,7 +53,7 @@ func _controls(root: Control) -> void:
 	var hb := HBoxContainer.new()
 	hb.add_theme_constant_override("separation", 18)
 	p.add_child(hb)
-	for c in [["WASD", "Move"], ["SPACE", "Jetpack hop"]]:
+	for c in [["WASD", "Move"], ["SPACE", "Jetpack hop"], ["WHEEL", "Zoom"], ["TAB", "Style"]]:
 		var vb := VBoxContainer.new()
 		vb.alignment = BoxContainer.ALIGNMENT_CENTER
 		hb.add_child(vb)
@@ -73,6 +74,8 @@ func _controls(root: Control) -> void:
 		act.add_theme_font_size_override("font_size", 15)
 		act.add_theme_color_override("font_color", Color("e8eef4"))
 		vb.add_child(act)
+		if c[0] == "TAB":
+			style_label = act
 
 func _note(root: Control) -> void:
 	var holder := Control.new()
@@ -160,3 +163,7 @@ func complete(i: int, reward: int) -> void:
 func add_money(n: int) -> void:
 	money += n
 	money_label.text = "CR %d" % money
+
+func set_style_name(n: String) -> void:
+	if style_label:
+		style_label.text = n

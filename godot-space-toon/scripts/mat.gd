@@ -3,14 +3,17 @@ class_name Mat
 extends RefCounted
 
 const TOON := preload("res://shaders/toon.gdshader")
+const PAINTED := preload("res://shaders/toon_painted.gdshader")
 static var _cache := {}
+## While true, new materials are "background art" (painted, unlined in anime style).
+static var painted := false
 
 static func toon(color: Color, params := {}) -> ShaderMaterial:
-	var key := str(color) + str(params)
+	var key := str(color) + str(params) + str(painted)
 	if _cache.has(key):
 		return _cache[key]
 	var m := ShaderMaterial.new()
-	m.shader = TOON
+	m.shader = PAINTED if painted else TOON
 	m.set_shader_parameter("albedo", color)
 	for k in params:
 		m.set_shader_parameter(k, params[k])
@@ -20,7 +23,7 @@ static func toon(color: Color, params := {}) -> ShaderMaterial:
 ## A unique (uncached) material, for things whose params get animated.
 static func toon_unique(color: Color, params := {}) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
-	m.shader = TOON
+	m.shader = PAINTED if painted else TOON
 	m.set_shader_parameter("albedo", color)
 	for k in params:
 		m.set_shader_parameter(k, params[k])

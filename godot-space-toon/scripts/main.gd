@@ -35,6 +35,8 @@ var t := 0.0
 var shot_path := ""
 var shot_frames := 90
 var frames := 0
+var anime := false
+var zoom := 16.0
 
 func _ready() -> void:
 	var start := Vector2(-1.0, 2.5)
@@ -44,14 +46,22 @@ func _ready() -> void:
 		elif a.begins_with("--pos="):
 			var v := a.trim_prefix("--pos=").split_floats(",")
 			start = Vector2(v[0], v[1])
+		elif a.begins_with("--zoom="):
+			zoom = float(a.trim_prefix("--zoom="))
+		elif a == "--style=anime":
+			anime = true
 		elif a.begins_with("--frames="):
 			shot_frames = int(a.trim_prefix("--frames="))
+	_set_style(anime)
 	_setup_environment()
+	Mat.painted = true    # backdrop, ground and buildings are "background art"
 	_setup_camera()
 	_build_planetoid()
 	_build_base()
+	_build_plants()
+	Mat.painted = false   # ship, crystals and characters are "cels"
 	_build_ship()
-	_build_nature()
+	_build_crystals()
 	add_child(player)
 	player.position = Vector3(start.x, 0, start.y)
 	player.camera = camera
@@ -63,8 +73,10 @@ func _ready() -> void:
 	robot.position = player.position + Vector3(2.2, 0, 0.8)
 	robot.target = player
 	cam_rig.position = _cam_target()
+	camera.size = zoom
 	hud = Hud.new()
 	add_child(hud)
+	_set_style(anime)
 
 func _setup_environment() -> void:
 	var env := Environment.new()
@@ -125,25 +137,46 @@ func _setup_camera() -> void:
 	var moon := Mat.sphere(camera, 0.9, Vector3(-10.5, 4.6, -50), Color("d6d2e8"), {"shadow_tone": Color("8a7fb0")})
 	moon.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
-	# fullscreen ink pass
-	var quad := MeshInstance3D.new()
-	var qm := QuadMesh.new()
-	qm.size = Vector2(2, 2)
-	quad.mesh = qm
-	var pm := ShaderMaterial.new()
-	pm.shader = preload("res://shaders/ink_post.gdshader")
-	quad.material_override = pm
-	quad.extra_cull_margin = 16384.0
-	quad.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	quad.position = Vector3(0, 0, -5)
-	camera.add_child(quad)
+	# fullscreen ink/film pass, split by stencil into cel and background pixels
+	for sh in [preload("res://shaders/ink_post_cel.gdshader"), preload("res://shaders/ink_post_bg.gdshader")]:
+		var quad := MeshInstance3D.new()
+		var qm := QuadMesh.new()
+		qm.size = Vector2(2, 2)
+		quad.mesh = qm
+		var pm := ShaderMaterial.new()
+		pm.shader = sh
+		quad.material_override = pm
+		quad.extra_cull_margin = 16384.0
+		quad.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		quad.position = Vector3(0, 0, -5)
+		camera.add_child(quad)
+
+func _set_style(a: bool) -> void:
+	anime = a
+	RenderingServer.global_shader_parameter_set("style_anime", 1.0 if a else 0.0)
+	if hud:
+		hud.set_style_name("80s anime cel" if a else "Cartoon")
+
+func _unhandled_input(e: InputEvent) -> void:
+	if e is InputEventKey and e.pressed and not e.echo and e.physical_keycode == KEY_TAB:
+		_set_style(not anime)
+	if e is InputEventMouseButton and e.pressed:
+		if e.button_index == MOUSE_BUTTON_WHEEL_UP:
+			zoom = max(5.0, zoom / 1.12)
+		elif e.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			zoom = min(24.0, zoom * 1.12)
 
 func _cam_target() -> Vector3:
-	return Vector3(player.position.x * 0.7, 0, player.position.z * 0.7)
+	# zoomed out: keep the island framed; zoomed in: centre on the player
+	var k: float = lerp(1.0, 0.7, clamp((zoom - 6.0) / 10.0, 0.0, 1.0))
+	return Vector3(player.position.x * k, 1.0 * (1.0 - k) * 3.0, player.position.z * k)
 
 func _process(delta: float) -> void:
 	t += delta
 	cam_rig.position = cam_rig.position.lerp(_cam_target(), 1.0 - exp(-delta * 3.0))
+	camera.size = lerp(camera.size, zoom, 1.0 - exp(-delta * 8.0))
+	# keep the backdrop filling the view at any zoom
+	camera.get_child(0).scale = Vector3.ONE * camera.size / 16.0
 	var vp := get_viewport().get_visible_rect().size
 	stars_mat.set_shader_parameter("aspect", vp.x / vp.y)
 	stars_mat.set_shader_parameter("scroll", Vector2(cam_rig.position.x - cam_rig.position.z, cam_rig.position.x + cam_rig.position.z) * 0.004)
@@ -260,14 +293,14 @@ func _build_ship() -> void:
 	var pad := Mat.cyl(ship, 2.0, 0.2, Vector3(0, 0.1, 0), Color("596274"), 8)
 	pad.rotation.y = PI / 8
 	Mat.cyl(ship, 1.5, 0.06, Vector3(0, 0.22, 0), Color("ffd84a"), 8).rotation.y = PI / 8
-	var hull := Mat.sphere(ship, 1.1, Vector3(0, 2.6, 0), C_SHIP, {"highlight": 0.6, "highlight_size": 0.985})
+	var hull := Mat.sphere(ship, 1.1, Vector3(0, 2.6, 0), C_SHIP, {"highlight": 0.6, "highlight_size": 0.985, "gloss": 0.35})
 	hull.scale = Vector3(1, 1.9, 1)
 	Mat.cyl(ship, 0.62, 1.3, Vector3(0, 5.0, 0), C_CREAM, 24, 0.0)
 	var band := Mat.torus(ship, 1.0, 1.2, Vector3(0, 3.2, 0), C_CREAM)
 	band.scale.y = 0.7
 	var port := Mat.cyl(ship, 0.4, 0.2, Vector3(0, 3.0, 1.0), C_CREAM, 20)
 	port.rotation.x = PI * 0.5
-	Mat.cyl(port, 0.3, 0.05, Vector3(0, 0.1, 0), C_GLASS, 20, -1.0, {"highlight": 1.0, "highlight_size": 0.96})
+	Mat.cyl(port, 0.3, 0.05, Vector3(0, 0.1, 0), C_GLASS, 20, -1.0, {"highlight": 1.0, "highlight_size": 0.96, "gloss": 1.0})
 	for i in 3:
 		var fin := Node3D.new()
 		fin.rotation.y = TAU * i / 3.0 + 0.4
@@ -279,7 +312,7 @@ func _build_ship() -> void:
 	flame = Mat.cyl(ship, 0.05, 1.4, Vector3(0, -0.1, 0), Color("ffd84a"), 12, 0.45, {"emission_color": Color("ff9a1f")})
 	flame.visible = false
 
-func _build_nature() -> void:
+func _build_crystals() -> void:
 	# crystal clusters (collectible)
 	for p in [Vector3(-2.5, 0, -2.0), Vector3(1.5, 0, 6.5), Vector3(8.5, 0, 3.0),
 			Vector3(-8.5, 0, -0.5), Vector3(0.5, 0, -2.6), Vector3(-4.0, 0, 7.5)]:
@@ -293,6 +326,8 @@ func _build_nature() -> void:
 			c.position += Vector3(0.38 * (k - 1), 0, 0.2 * (k % 2))
 			c.rotation.z = (k - 1) * 0.35
 		crystals.append(cl)
+
+func _build_plants() -> void:
 	# alien plants: bulb stalks and spotted mushrooms
 	for i in 7:
 		var a := TAU * i / 7.0 + 0.2
