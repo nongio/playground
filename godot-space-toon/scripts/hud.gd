@@ -19,6 +19,7 @@ var lines := [
 	["B0LT", "I'm not scared. My eye just does that."],
 ]
 var line_i := 0
+var tasks := ["Collect fuel crystals (0/6)", "Switch on the beacon", "Board the rocket"]
 
 func _ready() -> void:
 	var root := Control.new()
@@ -53,7 +54,7 @@ func _controls(root: Control) -> void:
 	var hb := HBoxContainer.new()
 	hb.add_theme_constant_override("separation", 18)
 	p.add_child(hb)
-	for c in [["WASD", "Move"], ["SPACE", "Jetpack hop"], ["WHEEL", "Zoom"], ["TAB", "Style"]]:
+	for c in [["WASD", "Move"], ["SPACE", "Jetpack hop"], ["WHEEL", "Zoom"], ["1 / 2", "Scene"], ["TAB", "Style"]]:
 		var vb := VBoxContainer.new()
 		vb.alignment = BoxContainer.ALIGNMENT_CENTER
 		hb.add_child(vb)
@@ -110,7 +111,7 @@ func _note(root: Control) -> void:
 	holder.add_child(note)
 	var vb := VBoxContainer.new()
 	note.add_child(vb)
-	for t in ["Collect fuel crystals (0/6)", "Switch on the beacon", "Board the rocket"]:
+	for t in tasks:
 		var l := Label.new()
 		l.text = "•  " + t
 		l.add_theme_color_override("font_color", INK)

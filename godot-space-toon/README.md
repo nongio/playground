@@ -10,6 +10,20 @@ hovering robot sidekick.
 
 ![anime close-up](screenshot_anime_close.png)
 
+### Hangar level (press 2)
+
+| 80s anime cel | Cartoon |
+|---|---|
+| ![hangar anime](screenshot_hangar_anime.png) | ![hangar cartoon](screenshot_hangar_cartoon.png) |
+
+![hangar close-up](screenshot_hangar_close.png)
+
+A station hangar with painted walls, a floor with markings, and a toothed bay-door ring
+open to space. Two original swept-wing fighters (lined, glossy cels) are parked inside
+with crew. Talk to Chief Okada, then walk to the blue fighter's side: its canopy swings
+open and you climb in. The planet outside lines up with the door from every camera
+position because it sits further along the ortho view direction.
+
 Press **Tab** to switch styles live. A single global shader uniform, `style_anime`,
 drives every shader.
 
@@ -19,8 +33,10 @@ drives every shader.
   tests, so only cels get ink lines. Background art (`toon_painted.gdshader`) gets
   soft-edged shading, gouache-like brush variation and slightly muted colour, so the
   cels stand out against it.
-- **Cel shading.** Deep blue shadows, a hard lighter band, then a sharp near-white gloss
-  shape. Glass and visors (`gloss`) get painted reflection streaks that follow the form.
+- **Cel shading.** Shadows keep the hue: each colour gets a darker, *more saturated* shadow
+  (blue hull to deep blue, white to cool lavender), computed from `ALBEDO` in `light()`.
+  Then a hard lighter band, a sharp near-white gloss shape, and a hard pale rim along lit
+  silhouette edges. Glass and visors (`gloss`) get painted reflection streaks that follow the form.
 - **Coloured ink.** Lines are a dark, tinted version of the colour underneath, not pure black.
 - **Film.** Halation glow on bright areas, slight chromatic misregistration, gate weave,
   24 fps grain, rare dust specks, a faded grade with navy-lifted blacks and a stronger vignette.
@@ -36,10 +52,11 @@ so it runs on weak GPUs and exports to web. The shaders also work under Forward+
 | Space | Low-gravity hop |
 | Mouse wheel | Zoom |
 | Tab | Switch style (cartoon / 80s anime) |
+| 1 / 2 | Planetoid / hangar level |
 
 Loop: collect 6 fuel crystals, switch on the beacon, then walk to the rocket to launch.
 
-Headless screenshot: `godot --rendering-driver opengl3 -- --screenshot=out.png [--pos=x,z] [--zoom=16] [--style=anime] [--frames=90]`
+Headless screenshot: `godot --rendering-driver opengl3 [res://hangar.tscn] -- --screenshot=out.png [--pos=x,z] [--zoom=16] [--style=anime] [--frames=90]`
 
 ## How the look is built
 
@@ -62,7 +79,9 @@ Headless screenshot: `godot --rendering-driver opengl3 -- --screenshot=out.png [
 4. **Camera**: true isometric angle (yaw 45°, pitch 35.264°), orthographic, with an
    orthogonal shadow map.
 
-The whole scene is built in code (`scripts/main.gd`) from primitives through the
+Shared setup lives in `scripts/toon_scene.gd`: camera, backdrop, ink pass, style and
+scene keys, zoom and screenshot args. Each level extends it: `main.gd` (planetoid) and
+`hangar.gd`. Levels are built in code from primitives through the
 `scripts/mat.gd` helpers. To use real models, give their surfaces `Mat.toon(color)` and
 they match the rest.
 

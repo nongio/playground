@@ -65,7 +65,9 @@ void light() {
 #ifdef PAINTED
 	vec3 anime_sh = vec3(0.9, 0.94, 1.08);
 #else
-	vec3 anime_sh = vec3(0.72, 0.8, 1.12);   // deep blue cel shadows
+	// hue-preserving cel shadows: a darker, *more saturated* version of the
+	// paint (blue hull -> deep blue, white -> cool lavender), like ink-and-paint
+	vec3 anime_sh = pow(max(ALBEDO, vec3(0.001)), vec3(0.55)) * vec3(0.74, 0.78, 0.98) / max(shadow_tone.rgb, vec3(0.01));
 #endif
 	vec3 sh = shadow_tone.rgb * mix(vec3(1.0), anime_sh, style_anime);
 	vec3 tone = mix(sh, mix(mid_tone.rgb, vec3(1.0), mid), lit);
@@ -77,7 +79,9 @@ void light() {
 		// anime cels: a hard lighter band, then a sharp near-white gloss shape
 		float band = step(0.8, nh) * lit;
 		float glint = step(0.955, nh) * lit;
-		SPECULAR_LIGHT += (vec3(0.16) * band + vec3(0.5) * glint) * LIGHT_COLOR / PI;
+		// hard pale rim along silhouette edges that face the light
+		float rim = step(0.7, 1.0 - max(dot(NORMAL, VIEW), 0.0)) * step(0.15, ndl) * lit;
+		SPECULAR_LIGHT += (vec3(0.16) * band + vec3(0.3) * glint + vec3(0.38) * rim) * LIGHT_COLOR / PI;
 #endif
 	} else if (highlight > 0.0) {
 		float s = smoothstep(highlight_size, highlight_size + 0.004, nh) * lit;

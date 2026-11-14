@@ -13,11 +13,11 @@ uniform float line_px = 1.1;
 uniform float silhouette_boost = 2.2;
 // anime style
 uniform vec4 anime_ink : source_color = vec4(0.10, 0.07, 0.16, 1.0);
-uniform float anime_line_px = 1.0;
+uniform float anime_line_px = 0.9;
 uniform float anime_silhouette_boost = 2.1;
-uniform float grain = 0.07;
-uniform float halation = 0.55;
-uniform float chroma_px = 0.9;
+uniform float grain = 0.05;
+uniform float halation = 0.3;
+uniform float chroma_px = 0.6;
 uniform float weave_px = 0.6;
 
 uniform float depth_threshold = 0.08;
@@ -98,7 +98,7 @@ void fragment() {
 		float boost = mix(silhouette_boost, anime_silhouette_boost, anime);
 		float e = edges(suv, px, lp, boost, INV_PROJECTION_MATRIX) * draw_lines;
 		// anime ink is a dark, slightly coloured version of what's under it
-		vec3 ink = mix(ink_color.rgb, mix(anime_ink.rgb, col * 0.25, 0.4), anime);
+		vec3 ink = mix(ink_color.rgb, mix(anime_ink.rgb, col * 0.2, 0.3), anime);
 		col = mix(col, ink, e);
 	}
 
@@ -107,7 +107,7 @@ void fragment() {
 		vec3 blur = textureLod(screen_tex, suv, 3.5).rgb;
 		vec3 wide = textureLod(screen_tex, suv, 5.0).rgb;
 		col += max(wide - 0.55, 0.0) * vec3(1.0, 0.8, 0.7) * halation;
-		col = mix(col, blur, 0.08);
+		col = mix(col, blur, 0.03);
 		// faded film grade: lifted navy blacks, slightly warm mids
 		col = col * vec3(0.94, 0.93, 0.9) + vec3(0.03, 0.035, 0.07);
 		float luma = dot(col, vec3(0.3, 0.59, 0.11));

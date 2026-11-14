@@ -9,6 +9,7 @@ const JUMP := 5.2
 var body := Astronaut.new()
 var camera: Camera3D
 var world_radius := 10.6
+var bounds := Rect2()        # if set, clamp to this x/z rect instead of the radius
 var obstacles: Array = []    # [Vector2 center, float radius]
 var vel_y := 0.0
 var frozen := false
@@ -40,7 +41,9 @@ func _physics_process(delta: float) -> void:
 		var d: Vector2 = p - o[0]
 		if d.length() < o[1]:
 			p = o[0] + d.normalized() * o[1]
-	if p.length() > world_radius:
+	if bounds.has_area():
+		p = p.clamp(bounds.position, bounds.end)
+	elif p.length() > world_radius:
 		p = p.normalized() * world_radius
 	position.x = p.x
 	position.z = p.y

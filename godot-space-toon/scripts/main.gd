@@ -1,7 +1,5 @@
-## Builds the diorama in code: a floating alien planetoid in space, lit with
-## hard cel shading and outlined by the ink post-process, seen through an
-## isometric orthographic camera.
-extends Node3D
+## Level 1: a floating alien planetoid in space.
+extends ToonScene
 
 const C_GROUND := Color("8fd6b4")
 const C_GROUND_DARK := Color("6fbf9f")
@@ -16,12 +14,7 @@ const C_SHIP := Color("e84b3c")
 const C_CREAM := Color("f6e6c4")
 const C_STEM := Color("4aa36d")
 
-var player := Player.new()
 var robot := Robot.new()
-var camera := Camera3D.new()
-var cam_rig := Node3D.new()
-var stars_mat: ShaderMaterial
-var hud: Hud
 var crystals: Array[Node3D] = []
 var collected := 0
 var beacon_on := false
@@ -31,31 +24,13 @@ var flame: MeshInstance3D
 var launched := false
 var nag_cooldown := 0.0
 var floaters: Array[Node3D] = []
-var t := 0.0
-var shot_path := ""
-var shot_frames := 90
-var frames := 0
-var anime := false
-var zoom := 16.0
 
-func _ready() -> void:
-	var start := Vector2(-1.0, 2.5)
-	for a in OS.get_cmdline_user_args():
-		if a.begins_with("--screenshot="):
-			shot_path = a.trim_prefix("--screenshot=")
-		elif a.begins_with("--pos="):
-			var v := a.trim_prefix("--pos=").split_floats(",")
-			start = Vector2(v[0], v[1])
-		elif a.begins_with("--zoom="):
-			zoom = float(a.trim_prefix("--zoom="))
-		elif a == "--style=anime":
-			anime = true
-		elif a.begins_with("--frames="):
-			shot_frames = int(a.trim_prefix("--frames="))
-	_set_style(anime)
-	_setup_environment()
+func _build() -> void:
+	if start == Vector2.ZERO:
+		start = Vector2(-1.0, 2.5)
+	make_environment(Color("140a2c"), Vector3(-52, -62, 0))
 	Mat.painted = true    # backdrop, ground and buildings are "background art"
-	_setup_camera()
+	_build_sky()
 	_build_planetoid()
 	_build_base()
 	_build_plants()
@@ -64,7 +39,6 @@ func _ready() -> void:
 	_build_crystals()
 	add_child(player)
 	player.position = Vector3(start.x, 0, start.y)
-	player.camera = camera
 	player.obstacles = [
 		[Vector2(4.5, -4.0), 3.4], [Vector2(-0.5, -6.6), 2.2], [Vector2(-5.5, 1.5), 2.0],
 		[Vector2(-7.0, -3.2), 0.8], [Vector2(6.0, 4.2), 0.9],
@@ -72,58 +46,8 @@ func _ready() -> void:
 	add_child(robot)
 	robot.position = player.position + Vector3(2.2, 0, 0.8)
 	robot.target = player
-	cam_rig.position = _cam_target()
-	camera.size = zoom
-	hud = Hud.new()
-	add_child(hud)
-	_set_style(anime)
 
-func _setup_environment() -> void:
-	var env := Environment.new()
-	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color("140a2c")
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_DISABLED
-	env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
-	env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
-	var we := WorldEnvironment.new()
-	we.environment = env
-	add_child(we)
-
-	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-52, -62, 0)
-	sun.light_color = Color("fff4e6")
-	sun.shadow_enabled = true
-	sun.shadow_bias = 0.03
-	sun.shadow_normal_bias = 1.0
-	sun.shadow_blur = 0.3
-	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
-	sun.directional_shadow_max_distance = 70.0
-	add_child(sun)
-
-func _setup_camera() -> void:
-	add_child(cam_rig)
-	cam_rig.add_child(camera)
-	# classic isometric: 45 deg yaw, ~35 deg pitch
-	cam_rig.rotation_degrees = Vector3(-35.264, 45, 0)
-	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
-	camera.size = 16.0
-	camera.position = Vector3(0, 0, 40)
-	camera.near = 1.0
-	camera.far = 120.0
-	camera.current = true
-
-	# starfield backdrop, pinned to the camera
-	var bg := MeshInstance3D.new()
-	var bq := QuadMesh.new()
-	bq.size = Vector2(60, 34)
-	bg.mesh = bq
-	stars_mat = ShaderMaterial.new()
-	stars_mat.shader = preload("res://shaders/starfield.gdshader")
-	bg.material_override = stars_mat
-	bg.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	bg.position = Vector3(0, 0, -110)
-	camera.add_child(bg)
-
+func _build_sky() -> void:
 	# ringed planet + moon hanging in the backdrop (lit, so they get cel shading)
 	var sky := Node3D.new()
 	sky.position = Vector3(-12.5, -4.8, -60)
@@ -137,49 +61,7 @@ func _setup_camera() -> void:
 	var moon := Mat.sphere(camera, 0.9, Vector3(-10.5, 4.6, -50), Color("d6d2e8"), {"shadow_tone": Color("8a7fb0")})
 	moon.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
-	# fullscreen ink/film pass, split by stencil into cel and background pixels
-	for sh in [preload("res://shaders/ink_post_cel.gdshader"), preload("res://shaders/ink_post_bg.gdshader")]:
-		var quad := MeshInstance3D.new()
-		var qm := QuadMesh.new()
-		qm.size = Vector2(2, 2)
-		quad.mesh = qm
-		var pm := ShaderMaterial.new()
-		pm.shader = sh
-		quad.material_override = pm
-		quad.extra_cull_margin = 16384.0
-		quad.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		quad.position = Vector3(0, 0, -5)
-		camera.add_child(quad)
-
-func _set_style(a: bool) -> void:
-	anime = a
-	RenderingServer.global_shader_parameter_set("style_anime", 1.0 if a else 0.0)
-	if hud:
-		hud.set_style_name("80s anime cel" if a else "Cartoon")
-
-func _unhandled_input(e: InputEvent) -> void:
-	if e is InputEventKey and e.pressed and not e.echo and e.physical_keycode == KEY_TAB:
-		_set_style(not anime)
-	if e is InputEventMouseButton and e.pressed:
-		if e.button_index == MOUSE_BUTTON_WHEEL_UP:
-			zoom = max(5.0, zoom / 1.12)
-		elif e.button_index == MOUSE_BUTTON_WHEEL_DOWN:
-			zoom = min(24.0, zoom * 1.12)
-
-func _cam_target() -> Vector3:
-	# zoomed out: keep the island framed; zoomed in: centre on the player
-	var k: float = lerp(1.0, 0.7, clamp((zoom - 6.0) / 10.0, 0.0, 1.0))
-	return Vector3(player.position.x * k, 1.0 * (1.0 - k) * 3.0, player.position.z * k)
-
-func _process(delta: float) -> void:
-	t += delta
-	cam_rig.position = cam_rig.position.lerp(_cam_target(), 1.0 - exp(-delta * 3.0))
-	camera.size = lerp(camera.size, zoom, 1.0 - exp(-delta * 8.0))
-	# keep the backdrop filling the view at any zoom
-	camera.get_child(0).scale = Vector3.ONE * camera.size / 16.0
-	var vp := get_viewport().get_visible_rect().size
-	stars_mat.set_shader_parameter("aspect", vp.x / vp.y)
-	stars_mat.set_shader_parameter("scroll", Vector2(cam_rig.position.x - cam_rig.position.z, cam_rig.position.x + cam_rig.position.z) * 0.004)
+func _tick(delta: float) -> void:
 	for f in floaters:
 		var ph: float = f.get_meta("ph")
 		f.position.y = f.get_meta("y0") + sin(t * 0.9 + ph) * 0.35
@@ -194,10 +76,6 @@ func _process(delta: float) -> void:
 		beacon_light.set_shader_parameter("emission_color", e)
 	nag_cooldown -= delta
 	_check_interactions()
-	frames += 1
-	if shot_path != "" and frames == shot_frames:
-		get_viewport().get_texture().get_image().save_png(shot_path)
-		get_tree().quit()
 
 # ---------------------------------------------------------------- world
 
